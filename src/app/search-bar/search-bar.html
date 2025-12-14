@@ -1,0 +1,213 @@
+<div class="container-fluid header">
+  <div class="row align-items-center">
+    <div class="col-md-8 col-lg-9">
+      <div class="input-group input-group-lg mb-3 mb-md-0">
+        <span class="input-group-text bg-success text-white">
+          <i class="bi bi-search"></i>
+        </span>
+        <input 
+          [(ngModel)]="searchTerm"
+          (input)="selectAutoList(searchTerm)"
+          type="text" 
+          class="form-control" 
+          placeholder="Search by brand or model..." 
+        />
+        <button class="btn btn-success" (click)="selectAutoList(searchTerm)">
+          <i class="bi bi-search"></i> Search
+        </button>
+        <button class="btn btn-outline-secondary" (click)="toggleFilters()">
+          <i class="bi bi-funnel"></i> Filters
+        </button>
+      </div>
+    </div>
+    <div class="col-md-4 col-lg-3">
+      <div class="d-flex justify-content-end">
+        <div class="dropdown">
+          <button class="btn btn-outline-success dropdown-toggle" type="button" 
+                  data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-bookmark-star"></i> Quick Brands
+          </button>
+          <ul class="dropdown-menu">
+            @for (brand of uniqueBrands; track brand) {
+              <li>
+                <a class="dropdown-item" (click)="selectAutoList(brand)">
+                  {{brand}} <span class="badge bg-secondary float-end">
+                    {{getBrandCount(brand)}}
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  @if (showFilters) {
+    <div class="row mt-4 filter-section">
+      <div class="col-12">
+        <div class="card shadow-sm">
+          <div class="card-body">
+            <h5 class="card-title">
+              <i class="bi bi-sliders"></i> Advanced Filters
+            </h5>
+            <div class="row g-3">
+              <div class="col-md-3">
+                <label class="form-label">Price: $0 - ${{filterOptions.maxPrice}}</label>
+                <input type="range" class="form-range" min="0" max="1000" step="10" 
+                       [(ngModel)]="filterOptions.maxPrice" (change)="applyCustomFilters()">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">Power: 0 - {{filterOptions.maxPower}}/10</label>
+                <input type="range" class="form-range" min="0" max="25" step="1" 
+                       [(ngModel)]="filterOptions.maxPower" (change)="applyCustomFilters()">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label">Fuel Type</label>
+                <select class="form-select" [(ngModel)]="filterOptions.fuelType" (change)="applyCustomFilters()">
+                  @for (type of fuelTypes; track type) {
+                    <option [value]="type">{{type}}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-md-3">
+                <div class="form-check mt-4">
+                  <input class="form-check-input" type="checkbox" 
+                         [(ngModel)]="filterOptions.availability" (change)="applyCustomFilters()"
+                         id="availabilityCheck">
+                  <label class="form-check-label" for="availabilityCheck">
+                    Show Available Only
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div class="mt-3">
+              <button class="btn btn-sm btn-outline-danger" (click)="resetFilters()">
+                <i class="bi bi-x-circle"></i> Reset Filters
+              </button>
+              <span class="ms-3 text-muted">
+                Showing {{selectedAutos.length}} of {{autos.length}} cars
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<div class="container mt-4">
+  @if (searchTerm && selectedAutos.length === 0) {
+    <div class="text-center py-5">
+      <i class="bi bi-emoji-frown display-1 text-muted"></i>
+      <h3 class="mt-3">No cars found matching "{{searchTerm}}"</h3>
+      <p class="text-muted">Try adjusting your search or filters</p>
+      <button class="btn btn-outline-success" (click)="resetFilters(); searchTerm = ''; selectedAutos = autos">
+        <i class="bi bi-arrow-counterclockwise"></i> Show All Cars
+      </button>
+    </div>
+  }
+</div>
+
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h3>
+      @if (searchTerm) {
+        <span>Results for "{{searchTerm}}"</span>
+      } @else {
+        <span>All Vehicles</span>
+      }
+      <span class="badge bg-success ms-2">{{selectedAutos.length}}</span>
+    </h3>
+  </div>
+  
+  <div class="row" id="carGrid">
+    @for (auto of selectedAutos; track auto.id) {
+      <div class="col-xl-3 col-lg-4 col-md-6 mb-4">
+        <div class="card h-100 shadow-sm hover-card">
+          <div class="card-img-wrapper">
+            <img 
+              [src]="getImageUrl(auto.photo)" 
+              class="card-img-top" 
+              [alt]="auto.model"
+              (error)="handleImageError($event)"
+            >
+            @if (auto.availability === 0) {
+              <span class="badge bg-danger position-absolute top-0 end-0 m-2">Sold Out</span>
+            } @else if (auto.availability < 3) {
+              <span class="badge bg-warning position-absolute top-0 end-0 m-2">Low Stock</span>
+            }
+            <span class="badge bg-success position-absolute top-0 start-0 m-2">
+              {{auto.fuelType || 'Gasoline'}}
+            </span>
+          </div>
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <h5 class="card-title mb-0">{{auto.brand}} {{auto.model}}</h5>
+              <span class="badge bg-info">{{auto.year || '2024'}}</span>
+            </div>
+            
+            <div class="mb-3">
+              <div class="d-flex align-items-center mb-1">
+                <i class="bi bi-lightning-charge-fill text-warning me-2"></i>
+                <small class="text-muted">Power:</small>
+                <span class="ms-2 fw-bold">{{auto.power}}/10</span>
+                <div class="progress flex-grow-1 ms-2" style="height: 6px;">
+                  <div class="progress-bar bg-warning" [style.width.%]="auto.power * 10"></div>
+                </div>
+              </div>
+              
+              <div class="d-flex align-items-center mb-1">
+                <i class="bi bi-currency-dollar text-success me-2"></i>
+                <small class="text-muted">Price:</small>
+                <span class="ms-2 fw-bold text-success">${{auto.price | number}}</span>
+                <span class="ms-2 text-muted">/day</span>
+              </div>
+              
+              <div class="d-flex align-items-center">
+                <i class="bi bi-check-circle-fill text-primary me-2"></i>
+                <small class="text-muted">Available:</small>
+                <span class="ms-2 fw-bold" 
+                      [class.text-success]="auto.availability > 0" 
+                      [class.text-danger]="auto.availability === 0">
+                  {{auto.availability > 0 ? auto.availability + ' units' : 'Out of Stock'}}
+                </span>
+              </div>
+            </div>
+            
+            <p class="card-text flex-grow-1 text-muted small">
+              {{auto.description | slice:0:100}}...
+            </p>
+            
+            <div class="mt-auto">
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="star-rating">
+                  @for (star of [1,2,3,4,5]; track star) {
+                    <i class="bi" 
+                       [class.bi-star-fill]="star <= (auto.rating || 4)"
+                       [class.bi-star]="star > (auto.rating || 4)"
+                       class="text-warning"></i>
+                  }
+                  <small class="ms-1">({{auto.rating || 4}})</small>
+                </div>
+                
+                @if (auto.features && auto.features.length > 0) {
+                  <span class="badge bg-light text-dark">
+                    <i class="bi bi-tags"></i> {{auto.features.length}} features
+                  </span>
+                }
+              </div>
+              
+              <div class="d-grid gap-2 mt-3">
+                <button class="btn btn-success" (click)="showDetails(auto)"
+                        [disabled]="auto.availability === 0">
+                  <i class="bi bi-eye"></i> View Details
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

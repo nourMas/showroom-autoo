@@ -1,0 +1,177 @@
+@if (auto) {
+<div class="modal-overlay" (click)="auto = null">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header bg-success text-white">
+      <h5 class="modal-title">
+        <i class="bi bi-car-front"></i> {{auto.brand}} {{auto.model}}
+      </h5>
+      <button type="button" class="btn-close btn-close-white" 
+              (click)="auto = null"></button>
+    </div>
+    
+    <div class="modal-body">
+      <div class="row">
+        <div class="col-md-6">
+          <div class="position-relative">
+            <img [src]="selectedImage" 
+                 class="img-fluid rounded" 
+                 [alt]="auto.model"
+                 (error)="selectedImage = '/images/default-car.jpg'">
+            @if (auto.availability === 0) {
+              <div class="position-absolute top-0 start-0 w-100 h-100 bg-dark bg-opacity-50 
+                          d-flex align-items-center justify-content-center">
+                <h3 class="text-white">SOLD OUT</h3>
+              </div>
+            }
+          </div>
+        </div>
+        
+        <div class="col-md-6">
+          <nav class="nav nav-tabs mb-3">
+            <li class="nav-item">
+              <a class="nav-link" [class.active]="activeTab === 'details'"
+                 (click)="setActiveTab('details')">Details</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" [class.active]="activeTab === 'specs'"
+                 (click)="setActiveTab('specs')">Specifications</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" [class.active]="activeTab === 'pricing'"
+                 (click)="setActiveTab('pricing')">Pricing</a>
+            </li>
+          </nav>
+          
+          @if (activeTab === 'details') {
+            <div>
+              <h4 class="text-success">{{auto.brand}} {{auto.model}}</h4>
+              <p>{{auto.description}}</p>
+              
+              <div class="row mt-4">
+                <div class="col-6">
+                  <p><strong><i class="bi bi-fuel-pump"></i> Fuel Type:</strong></p>
+                  <p><strong><i class="bi bi-calendar"></i> Year:</strong></p>
+                  <p><strong><i class="bi bi-speedometer2"></i> Power:</strong></p>
+                  <p><strong><i class="bi bi-road"></i> Mileage:</strong></p>
+                </div>
+                <div class="col-6">
+                  <p>{{auto.fuelType || 'Gasoline'}}</p>
+                  <p>{{auto.year || '2024'}}</p>
+                  <p>{{auto.power}}/10</p>
+                  <p>{{(auto.mileage || 0) | number}} km</p>
+                </div>
+              </div>
+            </div>
+          }
+          
+          @if (activeTab === 'specs') {
+            <div>
+              <h5>Specifications</h5>
+              <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between">
+                  <span>Availability</span>
+                  <span [class.text-success]="auto.availability > 0"
+                        [class.text-danger]="auto.availability === 0">
+                    {{auto.availability}} units
+                  </span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                  <span>Daily Price</span>
+                  <span class="fw-bold">${{auto.price}}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                  <span>Weekly Rate</span>
+                  <span class="fw-bold text-success">${{calculateDailyRate(auto.price)}}/day</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                  <span>Monthly Rate</span>
+                  <span class="fw-bold text-info">${{auto.price * 0.6}}/day</span>
+                </li>
+                @if (auto.rating) {
+                  <li class="list-group-item d-flex justify-content-between">
+                    <span>Rating</span>
+                    <span>
+                      @for (star of [1,2,3,4,5]; track star) {
+                        <i class="bi" 
+                           [class.bi-star-fill]="star <= (auto.rating || 4)"
+                           [class.bi-star]="star > (auto.rating || 4)"
+                           class="text-warning"></i>
+                      }
+                      ({{auto.rating}})
+                    </span>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+          
+          @if (activeTab === 'pricing') {
+            <div>
+              <h5>Booking Options</h5>
+              <div class="card mb-3">
+                <div class="card-body">
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Daily Rate</span>
+                    <span class="fw-bold">${{auto.price}}</span>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2 text-success">
+                    <span>Weekly (30% off)</span>
+                    <span class="fw-bold">${{calculateDailyRate(auto.price)}}/day</span>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2 text-info">
+                    <span>Monthly (40% off)</span>
+                    <span class="fw-bold">${{auto.price * 0.6}}/day</span>
+                  </div>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Total Weekly</span>
+                    <span class="fw-bold">${{calculateDailyRate(auto.price) * 7}}</span>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                    <span>Total Monthly</span>
+                    <span class="fw-bold">${{(auto.price * 0.6) * 30}}</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="d-grid gap-2">
+                <button class="btn btn-success btn-lg" 
+                        [disabled]="auto.availability === 0">
+                  <i class="bi bi-calendar-check"></i> Book Now
+                </button>
+                <button class="btn btn-outline-primary">
+                  <i class="bi bi-whatsapp"></i> Contact Sales
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+      
+      @if (auto.features && auto.features.length > 0) {
+        <div class="mt-4">
+          <h6><i class="bi bi-stars"></i> Key Features</h6>
+          <div class="row">
+            @for (feature of auto.features; track feature; let i = $index) {
+              <div class="col-md-4 mb-2">
+                <span class="badge bg-light text-dark p-2 w-100">
+                  <i class="bi bi-check-circle text-success me-1"></i>
+                  {{feature}}
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+    
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" 
+              (click)="auto = null">Close</button>
+      <button type="button" class="btn btn-success"
+              [disabled]="auto.availability === 0">
+        <i class="bi bi-cart-plus"></i> Add to Cart
+      </button>
+    </div>
+  </div>
+</div>
+}
